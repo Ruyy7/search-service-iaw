@@ -1,0 +1,38 @@
+# Sin "ports": en Coolify el proxy publica el servicio api (SERVICE_URL_API_3000)
+services:
+  mongo:
+    image: mongo:8
+    command: ['--wiredTigerCacheSizeGB', '0.25'] # el server es compartido
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    environment:
+      - SERVICE_URL_API_3000
+      - MONGO_URI=mongodb://mongo:27017/search
+      - AUTH0_DOMAIN=${AUTH0_DOMAIN:?}
+      - AUTH0_AUDIENCE=${AUTH0_AUDIENCE:?}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  crawler:
+    build: .
+    command: ['node', 'dist/crawler.main.js']
+    restart: unless-stopped
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/search
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo-data:

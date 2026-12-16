@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.angular/
+.env
+.tmpcheck/
+.claude/
+*.tsbuildinfo
+# material de la cátedra
+*.pdf
