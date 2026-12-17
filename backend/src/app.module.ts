@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { CrawlerService } from './crawler.service.js';
-import { DocSchema, SiteSchema, SnapshotSchema } from './schemas.js';
+import { ApiKeySchema, DocSchema, SiteSchema, SnapshotSchema } from './schemas.js';
 import { SearchController } from './search.controller.js';
 import { SitesController } from './sites.controller.js';
 
@@ -12,6 +12,7 @@ const models = MongooseModule.forFeature([
   { name: 'Site', schema: SiteSchema },
   { name: 'Snapshot', schema: SnapshotSchema },
   { name: 'Doc', schema: DocSchema },
+  { name: 'ApiKey', schema: ApiKeySchema },
 ]);
 
 /** Microservicio api: administración + /search */

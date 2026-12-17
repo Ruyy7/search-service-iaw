@@ -2,9 +2,10 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CrawlDoc, docTitle, Site } from '../api';
+import { Icon } from '../icon';
 
 @Component({
-  imports: [RouterLink],
+  imports: [Icon, RouterLink],
   template: `
     @if (doc(); as d) {
       <header class="page-header">
@@ -45,7 +46,11 @@ import { CrawlDoc, docTitle, Site } from '../api';
         </aside>
       </div>
     } @else {
-      <div class="empty">{{ docs.isLoading() ? 'Cargando…' : 'Documento no encontrado.' }}</div>
+      @if (docs.isLoading()) {
+        <div class="empty" role="status"><app-icon name="progress" class="spin" /> Cargando…</div>
+      } @else {
+        <div class="empty">Documento no encontrado.</div>
+      }
     }
   `,
 })

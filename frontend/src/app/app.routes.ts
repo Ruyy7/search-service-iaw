@@ -1,16 +1,18 @@
 import { Routes } from '@angular/router';
-import { authGuardFn } from '@auth0/auth0-angular';
 import { DocDetail } from './pages/doc-detail';
+import { Login } from './pages/login';
 import { Search } from './pages/search';
 import { SiteDetail } from './pages/site-detail';
 import { SiteForm } from './pages/site-form';
 import { SitesList } from './pages/sites-list';
 import { SnapshotDocs } from './pages/snapshot-docs';
+import { guestGuard, sessionGuard } from './session.guard';
 
 export const routes: Routes = [
+  { path: 'ingresar', component: Login, canActivate: [guestGuard] },
   {
     path: '',
-    canActivate: [authGuardFn],
+    canActivate: [sessionGuard],
     children: [
       { path: 'sitios', component: SitesList },
       { path: 'sitios/nuevo', component: SiteForm },

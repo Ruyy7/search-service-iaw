@@ -6,9 +6,9 @@ export interface Site {
   frequencyMinutes: number;
   extractor: string;
   resolver?: string;
-  apiKey: string;
   nextRunAt: string;
   lastRunAt?: string;
+  favicon?: string;
   docCount: number;
 }
 
@@ -50,6 +50,16 @@ export function relative(date?: string): string {
   const [size, unit]: [number, Intl.RelativeTimeFormatUnit] =
     abs < 60 ? [1, 'second'] : abs < 3600 ? [60, 'minute'] : abs < 86400 ? [3600, 'hour'] : [86400, 'day'];
   return relativeFormat.format(Math.round(seconds / size), unit);
+}
+
+/** "Próxima corrida en 5 horas"; vencida = el crawler todavía no la tomó. */
+export function nextRun(date: string, running: boolean): string {
+  if (running) return 'Corrida en curso';
+  const seconds = (Date.parse(date) - Date.now()) / 1000;
+  if (seconds <= 0) return 'Próxima corrida: en cola';
+  if (seconds < 60) return 'Próxima corrida en menos de un minuto';
+  const [size, unit] = seconds < 3600 ? [60, 'minute'] : seconds < 86400 ? [3600, 'hour'] : [86400, 'day'];
+  return `Próxima corrida en ${new Intl.NumberFormat('es', { style: 'unit', unit, unitDisplay: 'long' }).format(Math.round(seconds / size))}`;
 }
 
 export const docTitle = (doc: CrawlDoc) => String(doc.data['name'] || doc.data['title'] || doc.url);

@@ -2,24 +2,29 @@ import { DatePipe } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { errorMessage, frequencyLabel, relative, Site, Snapshot, STATUS_LABELS } from '../api';
+import { errorMessage, frequencyLabel, nextRun, relative, Site, Snapshot, STATUS_LABELS } from '../api';
+import { Favicon } from '../favicon';
+import { Icon } from '../icon';
 
 @Component({
-  imports: [DatePipe, RouterLink],
+  imports: [Favicon, Icon, DatePipe, RouterLink],
   template: `
     @if (site.hasValue()) {
       @let s = site.value()!;
       <header class="page-header">
         <div class="crumbs"><a routerLink="/sitios">‹ Sitios</a><span>/</span><span>{{ s.name }}</span></div>
         <div class="title-row">
-          <div>
-            <h1>{{ s.name }}</h1>
-            <p class="mono small">{{ s.url }}</p>
+          <div class="site">
+            <app-favicon [site]="s" />
+            <div>
+              <h1>{{ s.name }}</h1>
+              <p class="mono small">{{ s.url }}</p>
+            </div>
           </div>
           <div class="inline">
-            <span class="muted small" aria-live="polite">{{ message() }}</span>
-            <a class="btn ghost" [routerLink]="['/sitios', s._id, 'editar']">Editar</a>
-            <button type="button" class="btn secondary" (click)="runNow()">↻ Ejecutar ahora</button>
+            <span class="muted small" aria-live="polite">@if (message(); as m) {<span class="flash">{{ m }}</span>}</span>
+            <a class="btn ghost" [routerLink]="['/sitios', s._id, 'editar']"><app-icon name="edit" /> Editar</a>
+            <button type="button" class="btn secondary" (click)="runNow()"><app-icon name="play" /> Ejecutar ahora</button>
           </div>
         </div>
       </header>
@@ -34,15 +39,12 @@ import { errorMessage, frequencyLabel, relative, Site, Snapshot, STATUS_LABELS }
             <dt>Última corrida</dt><dd>{{ relative(s.lastRunAt) }}</dd>
             <dt>Documentos</dt><dd class="mono">{{ s.docCount }}</dd>
           </dl>
-          <h2 class="section-title">API Key</h2>
-          <button type="button" class="key mono" title="Copiar" (click)="copy(s.apiKey)">{{ s.apiKey }}</button>
-          <p class="muted small">Usala en el header Authorization para consultar el endpoint de búsqueda.</p>
         </aside>
 
         <section class="column">
           <div class="toolbar">
             <span><strong>Corridas</strong>&ngsp;<span class="muted">{{ runs().length }} en total</span></span>
-            <span class="muted small">Próxima corrida {{ relative(s.nextRunAt) }}</span>
+            <span class="muted small"><app-icon name="clock" /> {{ nextRun(s.nextRunAt, running()) }}</span>
           </div>
           <div class="scroll">
             @if (!runs().length) {
@@ -62,7 +64,7 @@ import { errorMessage, frequencyLabel, relative, Site, Snapshot, STATUS_LABELS }
                       </td>
                       <td class="mono">{{ duration(run) }}</td>
                       <td>
-                        <span class="badge {{ run.status }}">{{ statusLabels[run.status] }}</span>
+                        <span class="badge {{ run.status }}"><app-icon [name]="statusIcons[run.status]" /> {{ statusLabels[run.status] }}</span>
                         @if (run.error) {
                           <div class="error-text small">{{ run.error }}</div>
                         }
@@ -80,7 +82,7 @@ import { errorMessage, frequencyLabel, relative, Site, Snapshot, STATUS_LABELS }
     } @else if (site.error()) {
       <div class="empty" role="alert">No se pudo cargar el sitio. <a routerLink="/sitios">Volver</a></div>
     } @else {
-      <div class="empty">Cargando…</div>
+      <div class="empty" role="status"><app-icon name="progress" class="spin" /> Cargando…</div>
     }
   `,
 })
@@ -92,11 +94,14 @@ export class SiteDetail {
   protected readonly site = httpResource<Site>(() => `/api/sites/${this.id()}`);
   private readonly snapshots = httpResource<Snapshot[]>(() => `/api/sites/${this.id()}/snapshots`);
   protected readonly runs = computed(() => (this.snapshots.hasValue() ? this.snapshots.value()! : []));
+  protected readonly running = computed(() => this.runs().some((run) => run.status === 'running'));
   protected readonly message = signal('');
 
   protected readonly relative = relative;
+  protected readonly nextRun = nextRun;
   protected readonly frequencyLabel = frequencyLabel;
   protected readonly statusLabels = STATUS_LABELS;
+  protected readonly statusIcons = { running: 'progress', completed: 'check', error: 'error' };
 
   constructor() {
     // ponytail: polling; SSE/websockets si molesta el tráfico
@@ -127,9 +132,5 @@ export class SiteDetail {
 
   protected open(run: Snapshot) {
     if (run.status === 'completed') this.router.navigate(['/sitios', this.id(), 'corridas', run._id]);
-  }
-
-  protected copy(key: string) {
-    navigator.clipboard.writeText(key).then(() => this.message.set('API key copiada'));
   }
 }

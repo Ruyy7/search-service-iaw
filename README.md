@@ -6,7 +6,7 @@ Trabajo final de IAW: registra sitios, los crawlea con la frecuencia configurada
 
 | Servicio | Qué hace |
 |---|---|
-| `api` (NestJS) | Administración (`/api/*`, con token de Auth0), búsqueda pública (`/search`, con API key) y sirve el front en Angular |
+| `api` (NestJS) | Administración (`/api/*`, con token de Auth0), búsqueda pública (`/search`, con la API key de la cuenta) y sirve el front en Angular |
 | `crawler` (NestJS) | Job programado: toma los sitios vencidos, los recorre y guarda los documentos |
 | `mongo` | Base compartida (índice `$text`) |
 
@@ -15,10 +15,12 @@ Trabajo final de IAW: registra sitios, los crawlea con la frecuencia configurada
 ## Usar el endpoint de búsqueda
 
 ```bash
-curl -H "Authorization: <API key del sitio>" "https://<dominio>/search?q=palabra1+palabra2"
+curl -H "Authorization: <API key>" "https://<dominio>/search?q=palabra1+palabra2"
 ```
 
-Devuelve hasta 50 documentos de la última corrida completada, ordenados por relevancia. Alcanza con que contengan una de las palabras; con `"comillas"` se exige la frase exacta.
+Cada cuenta tiene una sola API key: se genera desde la pantalla **Búsqueda** y se muestra completa una única vez (se guarda solo su hash). Si se pierde, se genera otra y la anterior deja de funcionar.
+
+Busca en la última corrida completada de todos los sitios de la cuenta; con `&site=<id>` se limita a uno. Devuelve hasta 50 documentos ordenados por relevancia, cada uno con su `site` (`_id` y `name`). Alcanza con que contengan una de las palabras; con `"comillas"` se exige la frase exacta.
 
 ## Snippets
 

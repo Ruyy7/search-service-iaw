@@ -19,12 +19,11 @@ import {
 import { InjectModel, ParseObjectIdPipe } from '@nestjs/mongoose';
 import type { Request, Response } from 'express';
 import mongoose, { type Model, type Types } from 'mongoose';
-import { randomUUID } from 'node:crypto';
 import vm from 'node:vm';
 import { asExpression } from './crawl.js';
 import type { Doc, Site, Snapshot } from './schemas.js';
 
-// lista blanca: el cliente nunca puede escribir owner, apiKey, etc.
+// lista blanca: el cliente nunca puede escribir owner, nextRunAt, etc.
 const EDITABLE = ['name', 'url', 'depth', 'frequencyMinutes', 'extractor', 'resolver'] as const;
 
 function editable(body: Record<string, unknown> = {}) {
@@ -41,7 +40,7 @@ function editable(body: Record<string, unknown> = {}) {
   return data;
 }
 
-function ownerOf(req: Request): string {
+export function ownerOf(req: Request): string {
   const sub = req.auth?.payload.sub;
   if (!sub) throw new UnauthorizedException();
   return sub;
@@ -81,7 +80,7 @@ export class SitesController {
 
   @Post()
   create(@Req() req: Request, @Body() body: Record<string, unknown>) {
-    return this.sites.create({ ...editable(body), owner: ownerOf(req), apiKey: randomUUID() });
+    return this.sites.create({ ...editable(body), owner: ownerOf(req) });
   }
 
   @Put(':id')
@@ -92,6 +91,7 @@ export class SitesController {
   ) {
     const site = await this.find(req, id);
     site.set(editable(body));
+    if (site.isModified('url')) site.favicon = undefined;
     if (site.isModified('frequencyMinutes')) {
       site.nextRunAt = new Date(Date.now() + site.frequencyMinutes * 60_000);
     }
@@ -111,13 +111,6 @@ export class SitesController {
   async run(@Req() req: Request, @Param('id', ParseObjectIdPipe) id: Types.ObjectId) {
     const site = await this.find(req, id);
     site.nextRunAt = new Date();
-    return site.save();
-  }
-
-  @Post(':id/api-key')
-  async apiKey(@Req() req: Request, @Param('id', ParseObjectIdPipe) id: Types.ObjectId) {
-    const site = await this.find(req, id);
-    site.apiKey = randomUUID();
     return site.save();
   }
 

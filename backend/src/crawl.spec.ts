@@ -59,3 +59,9 @@ test('si falla el home o el extractor, falla la corrida', async () => {
     /timed out/,
   );
 });
+
+test('informa el favicon del home', async () => {
+  let favicon: string | undefined;
+  await crawl({ url, extractor, depth: 1 }, (found) => (favicon = found));
+  expect(favicon).toBe(`${url}favicon.ico`);
+});

@@ -66,7 +66,8 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
     });
     this.logger.log(`Crawleando ${site.url}`);
     try {
-      const pages = await crawl(site);
+      let favicon: string | undefined;
+      const pages = await crawl(site, (url) => (favicon = url));
       if (!(await this.sites.exists({ _id: site._id }))) {
         await snapshot.deleteOne(); // borraron el sitio mientras corría
         return;
@@ -77,7 +78,7 @@ export class CrawlerService implements OnApplicationBootstrap, OnModuleDestroy {
       await snapshot.updateOne({ status: 'completed', docCount: pages.length, finishedAt: new Date() });
       await this.sites.updateOne(
         { _id: site._id },
-        { lastSnapshotId: snapshot._id, lastRunAt: snapshot.startedAt, docCount: pages.length },
+        { lastSnapshotId: snapshot._id, lastRunAt: snapshot.startedAt, docCount: pages.length, favicon },
       );
       this.logger.log(`${site.url}: ${pages.length} documentos`);
     } catch (error) {

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>.ink{stroke:#111114}.acc{fill:#2563eb;stroke:#2563eb}@media (prefers-color-scheme:dark){.ink{stroke:#f4f4f5}.acc{fill:#60a5fa;stroke:#60a5fa}}</style>
+  <circle class="ink" cx="13.5" cy="13.5" r="9.5" fill="none" stroke-width="2.6"/>
+  <path class="ink" d="M20.6 20.6 L28 28" stroke-width="3.6" stroke-linecap="round"/>
+  <path class="acc" d="M13.5 9.6 L10 16.4 M13.5 9.6 L17 16.4" fill="none" stroke-width="1.8"/>
+  <g class="acc" stroke="none"><circle cx="13.5" cy="9.6" r="2.4"/><circle cx="10" cy="16.4" r="2.4"/><circle cx="17" cy="16.4" r="2.4"/></g>
+</svg>

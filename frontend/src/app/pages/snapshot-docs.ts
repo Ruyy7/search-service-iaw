@@ -3,9 +3,10 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CrawlDoc, docTitle, Site, Snapshot } from '../api';
+import { Icon } from '../icon';
 
 @Component({
-  imports: [DatePipe, RouterLink],
+  imports: [Icon, DatePipe, RouterLink],
   template: `
     <header class="page-header">
       <div class="crumbs">
@@ -21,7 +22,7 @@ import { CrawlDoc, docTitle, Site, Snapshot } from '../api';
       @if (docs.error()) {
         <div class="empty" role="alert">No se pudieron cargar los documentos.</div>
       } @else if (docs.isLoading()) {
-        <div class="empty">Cargando…</div>
+        <div class="empty" role="status"><app-icon name="progress" class="spin" /> Cargando…</div>
       } @else if (!list().length) {
         <div class="empty">
           <strong>Sin documentos en este snapshot</strong>

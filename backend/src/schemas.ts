@@ -8,10 +8,10 @@ export interface Site {
   frequencyMinutes: number;
   extractor: string;
   resolver?: string;
-  apiKey: string;
   nextRunAt: Date;
   lastSnapshotId?: Types.ObjectId;
   lastRunAt?: Date;
+  favicon?: string;
   docCount: number;
 }
 
@@ -49,11 +49,24 @@ export const SiteSchema = new Schema<Site>({
   frequencyMinutes: { type: Number, required: true, enum: [60, 360, 1440, 10080] },
   extractor: { type: String, required: true },
   resolver: String,
-  apiKey: { type: String, required: true, unique: true },
   nextRunAt: { type: Date, default: Date.now, index: true },
   lastSnapshotId: Schema.Types.ObjectId,
   lastRunAt: Date,
+  favicon: String,
   docCount: { type: Number, default: 0 },
+});
+
+/** Una API key por cuenta: se guarda solo el hash, la key completa se muestra una vez al generarla. */
+export interface ApiKey {
+  owner: string;
+  hash: string;
+  last4: string;
+}
+
+export const ApiKeySchema = new Schema<ApiKey>({
+  owner: { type: String, required: true, unique: true },
+  hash: { type: String, required: true, unique: true },
+  last4: { type: String, required: true },
 });
 
 export const SnapshotSchema = new Schema<Snapshot>({

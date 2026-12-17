@@ -3,17 +3,21 @@ import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { frequencyLabel, relative, Site } from '../api';
 import { Depth } from '../depth';
+import { Favicon } from '../favicon';
+import { Icon } from '../icon';
 
 @Component({
-  imports: [RouterLink, Depth],
+  imports: [Icon, RouterLink, Depth, Favicon],
   template: `
     <header class="page-header">
       <div class="title-row">
-        <div>
+        <div class="inline-title">
           <h1>Sitios</h1>
-          <p>{{ list().length }} {{ list().length === 1 ? 'sitio configurado' : 'sitios configurados' }}</p>
+          @if (sites.hasValue()) {
+            <p>{{ list().length }} {{ list().length === 1 ? 'sitio configurado' : 'sitios configurados' }}</p>
+          }
         </div>
-        <a class="btn" routerLink="/sitios/nuevo">+ Nuevo sitio</a>
+        <a class="btn" routerLink="/sitios/nuevo"><app-icon name="plus" /> Nuevo sitio</a>
       </div>
     </header>
 
@@ -21,7 +25,7 @@ import { Depth } from '../depth';
       @if (sites.error()) {
         <div class="empty" role="alert">No se pudieron cargar los sitios.</div>
       } @else if (sites.isLoading()) {
-        <div class="empty">Cargando…</div>
+        <div class="empty" role="status"><app-icon name="progress" class="spin" /> Cargando…</div>
       } @else if (!list().length) {
         <div class="empty">
           <strong>Sin sitios aún</strong>
@@ -37,8 +41,13 @@ import { Depth } from '../depth';
             @for (site of list(); track site._id) {
               <tr class="clickable" (click)="open(site)">
                 <td>
-                  <a class="row-title" [routerLink]="['/sitios', site._id]">{{ site.name }}</a>
-                  <div class="mono muted small">{{ site.url }}</div>
+                  <div class="site">
+                    <app-favicon [site]="site" />
+                    <div>
+                      <a class="row-title" [routerLink]="['/sitios', site._id]">{{ site.name }}</a>
+                      <div class="mono muted small">{{ site.url }}</div>
+                    </div>
+                  </div>
                 </td>
                 <td><app-depth [levels]="site.depth" /> <span class="muted small">{{ site.depth }}</span></td>
                 <td>{{ frequencyLabel(site.frequencyMinutes) }}</td>

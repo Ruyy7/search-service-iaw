@@ -52,7 +52,7 @@ async function load(url: string) {
   return { $, status: res.status, finalUrl: normalize(res.url) ?? url };
 }
 
-export async function crawl(site: CrawlConfig): Promise<Page[]> {
+export async function crawl(site: CrawlConfig, onFavicon?: (url?: string) => void): Promise<Page[]> {
   const start = normalize(site.url);
   if (!start) throw new Error(`URL inválida: ${site.url}`);
 
@@ -74,6 +74,8 @@ export async function crawl(site: CrawlConfig): Promise<Page[]> {
           if (seen.has(finalUrl)) continue;
           seen.add(finalUrl);
         }
+
+        if (depth === 0) onFavicon?.(normalize($('link[rel~="icon"]').attr('href') ?? '/favicon.ico', finalUrl));
 
         const request = { url: finalUrl };
         const response = {

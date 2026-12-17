@@ -27,9 +27,10 @@ function pageResolver(request, response) {
   });
   return links;
 }`;
+import { Icon } from '../icon';
 
 @Component({
-  imports: [FormsModule, RouterLink, Depth],
+  imports: [Icon, FormsModule, RouterLink, Depth],
   template: `
     <header class="page-header">
       <div class="crumbs">
@@ -47,7 +48,7 @@ function pageResolver(request, response) {
       @if (site.error()) {
         <div class="empty" role="alert">No se pudo cargar el sitio.</div>
       } @else if (site.isLoading()) {
-        <div class="empty">Cargando…</div>
+        <div class="empty" role="status"><app-icon name="progress" class="spin" /> Cargando…</div>
       } @else {
         <form class="form" (ngSubmit)="save()">
           <h2 class="section-title">Información básica</h2>
@@ -93,20 +94,6 @@ function pageResolver(request, response) {
             <textarea id="resolver" name="resolver" class="code" rows="12" spellcheck="false" [placeholder]="resolverExample" [(ngModel)]="form().resolver"></textarea>
           </div>
 
-          <h2 class="section-title">Acceso por API</h2>
-          <div class="field">
-            <span class="label">API Key</span>
-            @if (id()) {
-              <div class="inline">
-                <button type="button" class="key mono" title="Copiar" (click)="copy()">{{ apiKey() }}</button>
-                <span class="muted small" aria-live="polite">{{ copied() ? '¡Copiado!' : 'Clic para copiar' }}</span>
-                <button type="button" class="btn ghost sm" (click)="regenerate()">Regenerar</button>
-              </div>
-            } @else {
-              <span class="muted small">Se genera automáticamente al crear el sitio.</span>
-            }
-          </div>
-
           @if (error()) {
             <div class="alert" role="alert">{{ error() }}</div>
           }
@@ -114,7 +101,7 @@ function pageResolver(request, response) {
             <button class="btn" [disabled]="saving()">{{ id() ? 'Guardar cambios' : 'Crear sitio' }}</button>
             <a class="btn ghost" [routerLink]="id() ? ['/sitios', id()] : ['/sitios']">Cancelar</a>
             @if (id()) {
-              <button type="button" class="btn danger push" (click)="remove()">Eliminar sitio</button>
+              <button type="button" class="btn danger push" (click)="remove()"><app-icon name="trash" /> Eliminar sitio</button>
             }
           </div>
         </form>
@@ -141,14 +128,11 @@ export class SiteForm {
       resolver: s?.resolver ?? '',
     };
   });
-  // aparte del form para que regenerar la key no pise cambios sin guardar
-  protected readonly apiKey = linkedSignal(() => this.loaded()?.apiKey ?? '');
 
   protected readonly frequencies = FREQUENCIES;
   protected readonly resolverExample = RESOLVER_EXAMPLE;
   protected readonly error = signal('');
   protected readonly saving = signal(false);
-  protected readonly copied = signal(false);
 
   protected save() {
     this.saving.set(true);
@@ -158,20 +142,6 @@ export class SiteForm {
       : this.http.post<Site>('/api/sites', this.form());
     request.subscribe({
       next: (site) => this.router.navigate(['/sitios', site._id]),
-      error: (error) => this.fail(error),
-    });
-  }
-
-  protected async copy() {
-    await navigator.clipboard.writeText(this.apiKey());
-    this.copied.set(true);
-    setTimeout(() => this.copied.set(false), 1500);
-  }
-
-  protected regenerate() {
-    if (!confirm('La API key actual deja de funcionar. ¿Generar una nueva?')) return;
-    this.http.post<Site>(`/api/sites/${this.id()}/api-key`, {}).subscribe({
-      next: (site) => this.apiKey.set(site.apiKey),
       error: (error) => this.fail(error),
     });
   }
