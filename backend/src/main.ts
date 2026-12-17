@@ -2,13 +2,44 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Request, Response, NextFunction } from 'express';
 import { auth } from 'express-oauth2-jwt-bearer';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import net from 'node:net';
 import { AppModule } from './app.module.js';
 
 // Node espera solo 250 ms por intento de conexión: en servidores lentos o sin IPv6 sale ETIMEDOUT hacia Auth0 o los sitios a crawlear.
 net.setDefaultAutoSelectFamilyAttemptTimeout(5000);
+
+// ponytail: diagnóstico temporal de salida a Internet (el api necesita Auth0; el crawler, los sitios). Borrar cuando ande.
+async function networkCheck(auth0: string) {
+  const tcp = (host: string, port: number) =>
+    new Promise<string>((resolve) => {
+      const start = Date.now();
+      const socket = net.connect({ host, port, timeout: 10_000 });
+      socket.once('connect', () => (socket.destroy(), resolve(`ok ${Date.now() - start}ms`)));
+      socket.once('timeout', () => (socket.destroy(), resolve('timeout')));
+      socket.once('error', (error: NodeJS.ErrnoException) => resolve(error.code ?? error.message));
+    });
+  const http = (url: string) =>
+    fetch(url, { signal: AbortSignal.timeout(15_000) }).then(
+      (res) => `HTTP ${res.status}`,
+      (error) => String(error.cause?.code ?? error.cause?.errors?.map((e: NodeJS.ErrnoException) => e.code).join('/') ?? error.name),
+    );
+  const checks = {
+    'tcp 1.1.1.1:443': tcp('1.1.1.1', 443),
+    'tcp 8.8.8.8:443': tcp('8.8.8.8', 443),
+    'tcp 104.18.43.182:443': tcp('104.18.43.182', 443),
+    'http example.com': http('http://example.com'),
+    'https google.com': http('https://www.google.com'),
+    'https auth0': http(`https://${auth0}/.well-known/openid-configuration`),
+  };
+  const result: Record<string, string> = {};
+  for (const [name, check] of Object.entries(checks)) result[name] = await check;
+  try {
+    result.mtu = readFileSync('/sys/class/net/eth0/mtu', 'utf8').trim();
+  } catch {}
+  console.log('Diagnóstico de red', JSON.stringify(result));
+}
 
 /** En producción la api también sirve el build de Angular (copiado a ./public). */
 function serveFrontend(app: NestExpressApplication) {
@@ -25,13 +56,6 @@ function serveFrontend(app: NestExpressApplication) {
 if (existsSync('.env')) process.loadEnvFile();
 const { AUTH0_DOMAIN, AUTH0_AUDIENCE, PORT } = process.env;
 if (!AUTH0_DOMAIN || !AUTH0_AUDIENCE) throw new Error('Faltan AUTH0_DOMAIN y/o AUTH0_AUDIENCE');
-
-// Si el api no llega a Auth0 todas las llamadas fallan con un mensaje genérico: acá queda la causa real en el log.
-const discovery = `https://${AUTH0_DOMAIN}/.well-known/openid-configuration`;
-await fetch(discovery, { signal: AbortSignal.timeout(5000) }).then(
-  (res) => console.log(`Auth0 ${discovery}: HTTP ${res.status}`),
-  (error) => console.error(`Auth0 ${discovery}: no se pudo leer (AUTH0_DOMAIN=[${AUTH0_DOMAIN}])`, error.cause ?? error),
-);
 
 const app = await NestFactory.create<NestExpressApplication>(AppModule);
 app.enableShutdownHooks();
@@ -50,3 +74,4 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) =>
 );
 serveFrontend(app);
 await app.listen(PORT ?? 3000, '0.0.0.0');
+void networkCheck(AUTH0_DOMAIN);
