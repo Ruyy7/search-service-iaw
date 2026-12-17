@@ -4,7 +4,11 @@ import type { Request, Response, NextFunction } from 'express';
 import { auth } from 'express-oauth2-jwt-bearer';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import net from 'node:net';
 import { AppModule } from './app.module.js';
+
+// Node espera solo 250 ms por intento de conexión: en servidores lentos o sin IPv6 sale ETIMEDOUT hacia Auth0 o los sitios a crawlear.
+net.setDefaultAutoSelectFamilyAttemptTimeout(5000);
 
 /** En producción la api también sirve el build de Angular (copiado a ./public). */
 function serveFrontend(app: NestExpressApplication) {
