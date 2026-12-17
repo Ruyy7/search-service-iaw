@@ -22,6 +22,13 @@ if (existsSync('.env')) process.loadEnvFile();
 const { AUTH0_DOMAIN, AUTH0_AUDIENCE, PORT } = process.env;
 if (!AUTH0_DOMAIN || !AUTH0_AUDIENCE) throw new Error('Faltan AUTH0_DOMAIN y/o AUTH0_AUDIENCE');
 
+// Si el api no llega a Auth0 todas las llamadas fallan con un mensaje genérico: acá queda la causa real en el log.
+const discovery = `https://${AUTH0_DOMAIN}/.well-known/openid-configuration`;
+await fetch(discovery, { signal: AbortSignal.timeout(5000) }).then(
+  (res) => console.log(`Auth0 ${discovery}: HTTP ${res.status}`),
+  (error) => console.error(`Auth0 ${discovery}: no se pudo leer (AUTH0_DOMAIN=[${AUTH0_DOMAIN}])`, error.cause ?? error),
+);
+
 const app = await NestFactory.create<NestExpressApplication>(AppModule);
 app.enableShutdownHooks();
 app.enableCors(); // /search lo consumen apps externas; /api igual exige token
